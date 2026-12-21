@@ -5,14 +5,14 @@
   },
   "metadata": {
     "description": "ADHD-friendly productivity plugin for Claude",
-    "version": "0.1.0"
+    "version": "0.1.1"
   },
   "plugins": [
     {
       "name": "adhd-helper",
       "source": "./plugins/adhd-helper",
       "description": "Breaks big tasks into tiny steps, builds a realistic day from Gmail and Google Calendar, rescues avoided emails and job search follow-ups, and runs 15-minute focus blocks.",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "author": {
         "name": "Charles Arthur"
       },

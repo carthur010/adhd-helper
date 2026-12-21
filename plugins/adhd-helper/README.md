@@ -20,4 +20,4 @@ An ADHD-friendly coach for getting unstuck, staying on top of email, and keeping
 
 - Nothing gets sent, scheduled, or deleted without your explicit yes. Email replies are saved as drafts by default.
 - Plans stay short: 3 priorities max, 5 emails max, one target per focus block.
-- Works with the ADHD Wise AI cards when that connector is available.
+- Plans and steps come back as plain text, no extra apps needed.
