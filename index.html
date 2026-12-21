@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ADHD Helper · A Claude plugin for getting unstuck</title>
+<meta name="description" content="An ADHD-friendly Claude plugin that breaks big tasks into tiny steps, plans a realistic day, rescues avoided emails, and runs 15-minute focus blocks.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=DM+Sans:wght@400;500;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#14213d; --ink-2:#3b4763; --paper:#fbf7f0; --card:#ffffff;
+    --line:#e8e0d2; --orange:#ff6b35; --orange-soft:#ffe3d6;
+    --green:#2a9d8f; --green-soft:#d7f0ec; --yellow:#ffd166; --yellow-soft:#fff3cc;
+    --blue:#4361ee; --blue-soft:#e0e6ff;
+    --radius:18px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{font-family:"DM Sans",system-ui,sans-serif;color:var(--ink);background:var(--paper);line-height:1.55;-webkit-font-smoothing:antialiased}
+  a{color:inherit}
+  .wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+  h1,h2,h3{font-family:"Bricolage Grotesque",sans-serif;line-height:1.05;letter-spacing:-.02em}
+  code,.mono{font-family:"DM Mono",ui-monospace,monospace}
+
+  /* nav */
+  nav{position:sticky;top:0;z-index:10;background:rgba(251,247,240,.85);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+  nav .wrap{display:flex;align-items:center;justify-content:space-between;height:64px}
+  .logo{display:flex;align-items:center;gap:10px;font-family:"Bricolage Grotesque";font-weight:800;font-size:20px;text-decoration:none}
+  .logo-mark{width:30px;height:30px;border-radius:9px;background:var(--orange);display:grid;place-items:center;color:#fff;font-size:16px;transform:rotate(-6deg)}
+  nav ul{display:flex;gap:28px;list-style:none;font-weight:500;font-size:15px}
+  nav ul a{text-decoration:none;color:var(--ink-2)}
+  nav ul a:hover{color:var(--ink)}
+  .btn{display:inline-flex;align-items:center;gap:8px;padding:12px 20px;border-radius:999px;font-weight:700;font-size:15px;text-decoration:none;border:2px solid var(--ink);transition:transform .15s,box-shadow .15s;cursor:pointer;background:none;font-family:inherit;color:var(--ink)}
+  .btn:hover{transform:translate(-2px,-2px);box-shadow:4px 4px 0 var(--ink)}
+  .btn-primary{background:var(--orange);color:#fff;border-color:var(--ink)}
+  .btn-sm{padding:8px 16px;font-size:14px}
+
+  /* hero */
+  .hero{padding:80px 0 72px}
+  .hero .wrap{display:grid;grid-template-columns:1.1fr .9fr;gap:56px;align-items:center}
+  .eyebrow{display:inline-flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);padding:6px 14px;border-radius:999px;font-size:13px;font-weight:500;color:var(--ink-2);margin-bottom:22px}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--green)}
+  .hero h1{font-size:clamp(44px,6vw,76px);font-weight:800}
+  .hero h1 .hl{background:linear-gradient(transparent 62%,var(--yellow) 62%);padding:0 4px}
+  .hero p.lede{font-size:20px;color:var(--ink-2);margin:22px 0 32px;max-width:520px}
+  .cta-row{display:flex;gap:14px;flex-wrap:wrap}
+  .hero-note{margin-top:18px;font-size:14px;color:var(--ink-2)}
+
+  /* demo card */
+  .demo{background:var(--card);border:2px solid var(--ink);border-radius:var(--radius);box-shadow:8px 8px 0 var(--ink);padding:24px;transform:rotate(1.2deg)}
+  .demo-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+  .demo-head span{font-size:13px;color:var(--ink-2)}
+  .demo-head strong{font-family:"Bricolage Grotesque";font-size:18px}
+  .bubble{background:var(--paper);border-radius:14px 14px 14px 4px;padding:12px 14px;font-size:15px;margin-bottom:14px}
+  .bubble.me{background:var(--ink);color:#fff;border-radius:14px 14px 4px 14px;margin-left:auto;max-width:80%;width:fit-content}
+  .steps{list-style:none;display:flex;flex-direction:column;gap:8px}
+  .step{display:flex;gap:12px;align-items:flex-start;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;cursor:pointer;transition:background .15s,border-color .15s;user-select:none}
+  .step:hover{border-color:var(--ink-2)}
+  .box{flex:0 0 22px;height:22px;border:2px solid var(--ink);border-radius:7px;display:grid;place-items:center;font-size:13px;color:transparent;transition:all .15s;margin-top:1px}
+  .step.done{background:var(--green-soft);border-color:var(--green)}
+  .step.done .box{background:var(--green);border-color:var(--green);color:#fff}
+  .step.done .txt{text-decoration:line-through;color:var(--ink-2)}
+  .step .tag{margin-left:auto;font-size:12px;font-weight:700;color:var(--orange);white-space:nowrap}
+  .step .meta{font-size:12px;color:var(--ink-2);white-space:nowrap;margin-left:auto}
+  .demo-foot{margin-top:14px;font-size:14px;color:var(--ink-2);min-height:21px}
+  .bar{height:8px;background:var(--line);border-radius:99px;margin-top:10px;overflow:hidden}
+  .bar i{display:block;height:100%;width:0;background:var(--green);transition:width .3s}
+
+  /* sections */
+  section{padding:84px 0}
+  .sec-head{max-width:640px;margin-bottom:44px}
+  .sec-head .kicker{font-family:"DM Mono";font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--orange);font-weight:500}
+  .sec-head h2{font-size:clamp(34px,4.2vw,50px);font-weight:800;margin-top:10px}
+  .sec-head p{font-size:18px;color:var(--ink-2);margin-top:14px}
+
+  .skills{display:grid;grid-template-columns:repeat(2,1fr);gap:22px}
+  .skill{background:var(--card);border:2px solid var(--ink);border-radius:var(--radius);padding:28px;position:relative;transition:transform .15s,box-shadow .15s}
+  .skill:hover{transform:translate(-3px,-3px);box-shadow:6px 6px 0 var(--ink)}
+  .skill .icon{width:52px;height:52px;border-radius:14px;display:grid;place-items:center;font-size:26px;margin-bottom:18px;border:2px solid var(--ink)}
+  .skill h3{font-size:26px;font-weight:700;margin-bottom:10px}
+  .skill p{color:var(--ink-2);font-size:16px}
+  .skill ul{margin:16px 0 0 0;padding-left:18px;color:var(--ink-2);font-size:15px}
+  .skill ul li{margin-bottom:4px}
+  .say{margin-top:20px;padding:12px 14px;border-radius:12px;background:var(--paper);font-size:14px;display:flex;gap:10px;align-items:center}
+  .say b{font-family:"DM Mono";font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-2);font-weight:500;white-space:nowrap}
+  .c-orange{background:var(--orange-soft)} .c-green{background:var(--green-soft)} .c-yellow{background:var(--yellow-soft)} .c-blue{background:var(--blue-soft)}
+
+  /* rules */
+  .rules-band{background:var(--ink);color:#fff}
+  .rules-band .sec-head p{color:#c3cbe0}
+  .rules{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
+  .rule{border:1.5px solid #34405e;border-radius:var(--radius);padding:26px}
+  .rule .num{font-family:"Bricolage Grotesque";font-size:56px;font-weight:800;color:var(--yellow);line-height:1}
+  .rule h3{font-size:22px;margin:12px 0 8px}
+  .rule p{color:#c3cbe0;font-size:15px}
+
+  /* flow */
+  .flow{display:grid;grid-template-columns:repeat(4,1fr);gap:0;border:2px solid var(--ink);border-radius:var(--radius);overflow:hidden;background:var(--card)}
+  .flow div{padding:24px;border-right:2px solid var(--ink)}
+  .flow div:last-child{border-right:0}
+  .flow .t{font-family:"DM Mono";font-size:13px;color:var(--orange);font-weight:500}
+  .flow h4{font-family:"Bricolage Grotesque";font-size:20px;margin:6px 0}
+  .flow p{font-size:14px;color:var(--ink-2)}
+
+  /* install */
+  .install{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+  .panel{background:var(--card);border:2px solid var(--ink);border-radius:var(--radius);padding:28px}
+  .panel h3{font-size:24px;margin-bottom:6px}
+  .panel>p{color:var(--ink-2);margin-bottom:18px}
+  .panel ol{padding-left:20px;color:var(--ink-2);margin-bottom:20px}
+  .panel ol li{margin-bottom:6px}
+  .cmd{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--ink);color:#fff;border-radius:12px;padding:12px 14px;margin-bottom:10px;font-size:14px}
+  .cmd code{overflow-x:auto;white-space:nowrap}
+  .copy{background:#2b3858;border:0;color:#fff;border-radius:8px;padding:6px 10px;font-family:"DM Mono";font-size:12px;cursor:pointer;flex:0 0 auto}
+  .copy:hover{background:var(--orange)}
+  .connectors{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}
+  .chip{border:1.5px solid var(--line);background:var(--card);border-radius:999px;padding:8px 14px;font-size:14px;font-weight:500}
+
+  footer{border-top:1px solid var(--line);padding:36px 0;font-size:14px;color:var(--ink-2)}
+  footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+
+  @media (max-width:900px){
+    .hero .wrap,.install{grid-template-columns:1fr}
+    .demo{transform:none}
+    .skills,.rules{grid-template-columns:1fr}
+    .flow{grid-template-columns:1fr 1fr}
+    .flow div:nth-child(2){border-right:0}
+    .flow div:nth-child(-n+2){border-bottom:2px solid var(--ink)}
+    nav ul{display:none}
+  }
+  @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <a class="logo" href="#top"><span class="logo-mark">✦</span>ADHD Helper</a>
+    <ul>
+      <li><a href="#skills">Skills</a></li>
+      <li><a href="#rules">Ground rules</a></li>
+      <li><a href="#day">A day with it</a></li>
+      <li><a href="#install">Install</a></li>
+    </ul>
+    <a class="btn btn-sm" href="#install">Get the plugin</a>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <div class="wrap">
+    <div>
+      <div class="eyebrow"><span class="dot"></span>A plugin for Claude · v0.1</div>
+      <h1>Big tasks, <span class="hl">tiny steps.</span> Actually start.</h1>
+      <p class="lede">ADHD Helper is a coach that lives inside Claude. It shrinks foggy projects into two-minute first moves, builds a day you can actually finish, and takes the scary part out of your inbox.</p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="downloads/adhd-helper.plugin" download>Download the plugin</a>
+        <a class="btn" href="#skills">See what it does</a>
+      </div>
+      <p class="hero-note">Works with Gmail and Google Calendar. Nothing gets sent without your yes.</p>
+    </div>
+
+    <div class="demo" aria-label="Example of Break It Down">
+      <div class="demo-head"><strong>Break It Down</strong><span>try clicking the steps</span></div>
+      <div class="bubble me">I keep putting off this cover letter.</div>
+      <div class="bubble"><b>Goal:</b> a sendable cover letter for the marketing role. Here's the path:</div>
+      <ul class="steps" id="steps">
+        <li class="step"><span class="box">✓</span><span class="txt">Open a blank doc and title it</span><span class="tag">start here</span></li>
+        <li class="step"><span class="box">✓</span><span class="txt">Paste the job posting in</span><span class="meta">2 min</span></li>
+        <li class="step"><span class="box">✓</span><span class="txt">Highlight the top 3 requirements</span><span class="meta">5 min</span></li>
+        <li class="step"><span class="box">✓</span><span class="txt">Write a 3-sentence opener</span><span class="meta">15 min</span></li>
+        <li class="step"><span class="box">✓</span><span class="txt">Fill in the rest and send</span><span class="meta">15 min</span></li>
+      </ul>
+      <div class="bar"><i id="bar"></i></div>
+      <div class="demo-foot" id="foot">Want to knock out step 1 in a 15-minute block?</div>
+    </div>
+  </div>
+</header>
+
+<section id="skills">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="kicker">The playbook</span>
+      <h2>Four skills. One job: get you moving.</h2>
+      <p>Just talk to Claude normally. Each skill kicks in when you say something that fits.</p>
+    </div>
+    <div class="skills">
+      <article class="skill">
+        <div class="icon c-orange">🧩</div>
+        <h3>Break It Down</h3>
+        <p>Turns a big, vague task into 3 to 7 steps, each 15 minutes or less. Step one is ridiculously small on purpose.</p>
+        <ul>
+          <li>Every step starts with a physical verb</li>
+          <li>Built-in templates for applications, networking, and interview prep</li>
+          <li>Offers to do the dreaded part first (like finding that old email)</li>
+        </ul>
+        <div class="say"><b>Try</b>"I don't know where to start on this application."</div>
+      </article>
+      <article class="skill">
+        <div class="icon c-yellow">🗓️</div>
+        <h3>Plan My Day</h3>
+        <p>Reads your calendar and recent inbox, then picks a Top 3 and fits each one into a real open slot.</p>
+        <ul>
+          <li>One must-do, one momentum move, one easy win</li>
+          <li>Pads every estimate by 1.5x and leaves a buffer</li>
+          <li>Everything else gets parked, guilt free</li>
+        </ul>
+        <div class="say"><b>Try</b>"Plan my day."</div>
+      </article>
+      <article class="skill">
+        <div class="icon c-blue">📬</div>
+        <h3>Inbox Rescue</h3>
+        <p>Finds the emails waiting on you, recruiters and networking contacts first, and drafts short, confident replies.</p>
+        <ul>
+          <li>Triage list capped at 5 so it never becomes another wall</li>
+          <li>Replies saved as Gmail drafts for you to review</li>
+          <li>Late reply? One quick "sorry!" and on to the point</li>
+        </ul>
+        <div class="say"><b>Try</b>"Who do I owe a reply?"</div>
+      </article>
+      <article class="skill">
+        <div class="icon c-green">⏱️</div>
+        <h3>Focus Block</h3>
+        <p>A 15-minute body double. One target, a clear end time, and a check-in when you're back.</p>
+        <ul>
+          <li>Two quick setup moves to clear the runway</li>
+          <li>After each block: go again, take five, or stop</li>
+          <li>Got derailed? It shrinks the target and restarts</li>
+        </ul>
+        <div class="say"><b>Try</b>"Let's do a 15-minute block."</div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="rules-band" id="rules">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="kicker">Ground rules</span>
+      <h2>Built to lower the wall, not add to it.</h2>
+      <p>Every skill follows the same three rules, so it never turns into one more thing to manage.</p>
+    </div>
+    <div class="rules">
+      <div class="rule"><div class="num">3</div><h3>priorities, max</h3><p>Plans stay short. Five emails max in a triage list, one target per focus block. The rest gets parked.</p></div>
+      <div class="rule"><div class="num">15</div><h3>minutes or less</h3><p>Every step and every block fits in 15 minutes. If it doesn't, it gets split again until it does.</p></div>
+      <div class="rule"><div class="num">0</div><h3>surprise actions</h3><p>No email sent, event created, or thread archived without your explicit yes. Drafts by default.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="day">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="kicker">In practice</span>
+      <h2>What a day with it looks like.</h2>
+    </div>
+    <div class="flow">
+      <div><span class="t">9:00 AM</span><h4>Plan My Day</h4><p>Three meetings, a clear stretch after lunch. Top 3 picked and slotted in.</p></div>
+      <div><span class="t">10:30 AM</span><h4>Inbox Rescue</h4><p>Recruiter reply drafted, networking follow-up queued. Two drafts ready.</p></div>
+      <div><span class="t">1:00 PM</span><h4>Break It Down</h4><p>That application you've dodged all week is now five small steps.</p></div>
+      <div><span class="t">1:15 PM</span><h4>Focus Block</h4><p>Fifteen minutes on step one. Check in, celebrate, go again or stop.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="install">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="kicker">Install</span>
+      <h2>Two minutes to set up.</h2>
+      <p>Pick where you use Claude.</p>
+    </div>
+    <div class="install">
+      <div class="panel">
+        <h3>Claude app</h3>
+        <p>For Claude on the web or desktop.</p>
+        <ol>
+          <li>Download the plugin file.</li>
+          <li>Open Claude and add it from the plugins menu.</li>
+          <li>Connect Gmail and Google Calendar if you haven't yet.</li>
+        </ol>
+        <a class="btn btn-primary" href="downloads/adhd-helper.plugin" download>Download adhd-helper.plugin</a>
+      </div>
+      <div class="panel">
+        <h3>Claude Code</h3>
+        <p>Add this repo as a plugin marketplace, then install.</p>
+        <div class="cmd"><code>/plugin marketplace add carthur010/adhd-helper</code><button class="copy">copy</button></div>
+        <div class="cmd"><code>/plugin install adhd-helper@adhd-helper</code><button class="copy">copy</button></div>
+        <a class="btn btn-sm" href="https://github.com/carthur010/adhd-helper" style="margin-top:8px">View on GitHub</a>
+      </div>
+    </div>
+    <div class="connectors">
+      <span class="chip">✉️ Gmail</span>
+      <span class="chip">📅 Google Calendar</span>
+      <span class="chip">✨ ADHD Wise AI cards (optional)</span>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <span>ADHD Helper · Built by Charles Arthur</span>
+    <span>A productivity tool, not medical advice.</span>
+  </div>
+</footer>
+
+<script>
+  const steps=[...document.querySelectorAll('#steps .step')];
+  const bar=document.getElementById('bar'), foot=document.getElementById('foot');
+  const lines=["Want to knock out step 1 in a 15-minute block?","Nice. Momentum unlocked.","Two down. You're rolling.","Over halfway. Keep it light.","One more. You've basically got this.","Done. Go celebrate, then stop or start the next one."];
+  steps.forEach(s=>s.addEventListener('click',()=>{
+    s.classList.toggle('done');
+    const n=steps.filter(x=>x.classList.contains('done')).length;
+    bar.style.width=(n/steps.length*100)+'%';
+    foot.textContent=lines[n];
+  }));
+  document.querySelectorAll('.copy').forEach(b=>b.addEventListener('click',()=>{
+    const t=b.previousElementSibling.textContent;
+    const done=()=>{b.textContent='copied';setTimeout(()=>b.textContent='copy',1400)};
+    try{navigator.clipboard.writeText(t).then(done,done)}catch(e){done()}
+  }));
+</script>
+</body>
+</html>
