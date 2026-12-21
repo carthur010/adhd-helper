@@ -24,7 +24,15 @@ Coach-style: upbeat, direct, a little encouraging. No em dashes. No long lists. 
 6. **Give each priority a first step.** One tiny, physical action per item.
 7. **Offer to block time.** Ask before adding anything to the calendar. If the user says yes, create short events titled clearly ("Focus: Fanatics follow-up email").
 
-Present the plan as plain text in the format below. Do not use third-party card or widget tools (such as ADHD Wise AI) for the plan.
+## Show it as an ADHD Helper card
+
+When an inline visual tool is available (such as the Visualizer's `show_widget`), draw the plan as ADHD Helper's own card instead of a text block:
+
+1. Read `references/plan-card.html` and fill every `{{PLACEHOLDER}}`. Repeat the marked row once per item and delete the REPEAT comments.
+2. Keep card text short and plain: no email addresses, phone numbers, or health details, and describe appointments generically ("Appt 8 to 9 AM").
+3. Write one short line before the card and nothing that repeats it after, except the offer to block time.
+
+Never use third-party card or widget tools (such as ADHD Wise AI) for this. If no inline visual tool is available, use the text format below.
 
 ## Output format
 
